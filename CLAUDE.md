@@ -192,6 +192,7 @@ Trabajar **una etapa a la vez**. No adelantar trabajo de etapas siguientes.
   - [x] 11b: Mensajes del backend (errores, estados, detalles que llegan a la UI).
   - [x] 11c: Instalador bilingüe, `LEEME.txt` en dos idiomas, capturas en inglés para README.en.md.
   - [x] 11d: Publicar la 0.1.0 (release.ps1, repo público, tag y GitHub Release).
+- [ ] **Etapa 11e:** "Agregar carpeta": proyectos de otras rutas, sin moverlos → sale en la 0.2.0.
 - [ ] **Etapa 12:** Descargador de versiones de PHP y Node → 0.2.0.
   - PHP: lista de windows.php.net (incluidas las del archivo histórico, ej. 7.4); descarga,
     verifica SHA-256 y deja la carpeta en `bin/php/`. Aparece en el desplegable de PHP.
@@ -347,3 +348,10 @@ Notas para las próximas etapas:
   (`Log.Printf("[x] ...")`) siguen en español a propósito; los errores que se loguean salen en
   el idioma en uso. El proceso elevado (`--write-hosts`) no lee config.json: usa el idioma de
   Windows.
+- Sitios de otras rutas (11e): `config.Settings.Sites` (nombre + ruta); `allSites()` los suma con
+  `vhosts.AddExtra`, así llegan solos a Nginx, hosts, certificados y UI. Los que no se pueden usar
+  van a `Skipped` con `Extra` (nombre, para poder quitarlos) y `Domain` si la carpeta no está
+  disponible: el dominio se conserva en el hosts para no pedir UAC al conectar/desconectar un disco.
+  `SaveSettings` tiene que conservar `Sites` (el formulario no lo manda). `RemoveSite` NUNCA borra
+  la carpeta. `Scan` ignora los enlaces (junctions) de `www/`: Go no los ve como carpeta.
+  `nginx -s reload` vuelve antes de aplicar (~100 ms): en pruebas, reintentar.

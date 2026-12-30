@@ -7,7 +7,11 @@ import {config} from '../models';
 
 export function AddShimsToPath():Promise<void>;
 
+export function AddSite(arg1:string,arg2:string):Promise<string>;
+
 export function ChooseFolder(arg1:string):Promise<string>;
+
+export function ChooseSiteFolder():Promise<string>;
 
 export function ClearLog(arg1:string):Promise<void>;
 
@@ -54,6 +58,8 @@ export function ReadLog(arg1:string):Promise<logview.Result>;
 export function ReloadSites():Promise<void>;
 
 export function RemoveShimsFromPath():Promise<void>;
+
+export function RemoveSite(arg1:string):Promise<void>;
 
 export function SaveSettings(arg1:config.Settings):Promise<Array<string>>;
 

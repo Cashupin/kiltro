@@ -48,8 +48,18 @@ type Settings struct {
 	// WWW: carpeta de proyectos. Vacía = <carpeta de la app>/www.
 	WWW string `json:"www,omitempty"`
 
+	// Sites: proyectos que viven FUERA de la carpeta www ("Agregar carpeta").
+	// Solo se guarda el nombre y la ruta: la carpeta no se copia ni se mueve.
+	Sites []ExtraSite `json:"sites,omitempty"`
+
 	// Lang: idioma de la interfaz. "" = automático (el de Windows), "es" o "en".
 	Lang string `json:"lang,omitempty"`
+}
+
+// ExtraSite es un proyecto en otra ruta: Name "tienda" → tienda.test.
+type ExtraSite struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
 // mu evita que dos goroutines escriban config.json a la vez.
@@ -196,11 +206,11 @@ func Update(change func(s *Settings)) error {
 	// justo en medio, config.json no queda a medio escribir.
 	tmp := Path("config.json.tmp")
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
-		return fmt.Errorf("no se pudo guardar config.json: %w", err)
+		return i18n.Wrap(err, "config.saveFailed")
 	}
 	if err := os.Rename(tmp, Path("config.json")); err != nil {
 		os.Remove(tmp)
-		return fmt.Errorf("no se pudo guardar config.json: %w", err)
+		return i18n.Wrap(err, "config.saveFailed")
 	}
 	return nil
 }

@@ -125,6 +125,14 @@ Kiltro, `www\` and `data\` are kept (unless you choose otherwise).
 </details>
 
 <details>
+<summary><strong>My project lives in another folder. Do I have to move it?</strong></summary>
+
+No. From version 0.2.0, click **＋ Add folder** under Sites and pick the folder. It's served at
+`<name>.test` like the rest, without copying or moving it. **Remove** only takes it off the
+list: your folder is never deleted.
+</details>
+
+<details>
 <summary><strong>How do I use another PHP version?</strong></summary>
 
 Download the zip for that version from [windows.php.net](https://windows.php.net/download/)

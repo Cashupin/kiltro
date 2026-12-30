@@ -172,3 +172,53 @@ func TestCheckNewName(t *testing.T) {
 		}
 	}
 }
+
+func TestAddExtra(t *testing.T) {
+	base := t.TempDir()
+	mkfiles(t, base,
+		"www/blog/",
+		"Otra Ruta/peluquería/artisan",
+		"Otra Ruta/peluquería/public/index.php",
+		"con$dolar/",
+	)
+	sites, skipped, err := Scan(filepath.Join(base, "www"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	laravel := filepath.Join(base, "Otra Ruta", "peluquería")
+
+	sites, skipped = AddExtra(sites, skipped, "peluqueria", laravel)
+	if len(skipped) != 0 || len(sites) != 2 {
+		t.Fatalf("debería haberse agregado: %+v %+v", sites, skipped)
+	}
+	if s := sites[1]; !s.Extra || !s.Laravel || s.Folder != laravel || s.Root != filepath.Join(laravel, "public") {
+		t.Errorf("sitio mal armado: %+v", s)
+	}
+	if sites[0].Extra {
+		t.Error("los sitios de www/ no son Extra")
+	}
+
+	// Ninguno de estos se agrega, pero se pueden quitar (Extra trae el nombre).
+	// keepDomain: el dominio se conserva en el hosts (carpeta no disponible).
+	for _, c := range []struct {
+		name, path string
+		keepDomain bool
+	}{
+		{"blog", laravel, false},                        // el nombre ya está en www/
+		{"adminer", laravel, false},                     // reservado
+		{"Mal Nombre", laravel, false},                  // config.json editado a mano
+		{"ido", filepath.Join(base, "no-existe"), true}, // movida o disco desconectado
+		{"dolar", filepath.Join(base, "con$dolar"), true},
+		{"disco", filepath.VolumeName(base) + `\`, true},
+		{"relativa", `proyectos\x`, true},
+	} {
+		s, sk := AddExtra(sites, nil, c.name, c.path)
+		if len(s) != 2 || len(sk) != 1 || sk[0].Extra != c.name || sk[0].Reason == "" {
+			t.Errorf("%s: se esperaba ignorada con motivo: %+v", c.name, sk)
+			continue
+		}
+		if (sk[0].Domain != "") != c.keepDomain {
+			t.Errorf("%s: Domain = %q", c.name, sk[0].Domain)
+		}
+	}
+}

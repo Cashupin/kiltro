@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -403,6 +404,12 @@ func (m *ServiceManager) CreateSite(name string) (string, error) {
 			}
 		}
 	}
+	// También puede chocar con un proyecto de otra ruta.
+	for _, e := range config.Current().Sites {
+		if e.Name == n {
+			return "", i18n.Err("sites.nameTaken", "domain", n+vhosts.TLD, "path", e.Path)
+		}
+	}
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		return "", i18n.Wrap(err, "err.create", "path", dir)
 	}
@@ -411,6 +418,90 @@ func (m *ServiceManager) CreateSite(name string) (string, error) {
 		return n + vhosts.TLD, err
 	}
 	return n + vhosts.TLD, nil
+}
+
+// AddSite agrega un proyecto que está en otra ruta (fuera de www/). La carpeta
+// se queda donde está: solo se guarda su nombre y su ruta en config.json.
+// Devuelve el dominio (ej. "tienda.test").
+func (m *ServiceManager) AddSite(name, path string) (string, error) {
+	n, err := vhosts.CheckNewName(name)
+	if err != nil {
+		return "", err
+	}
+	path = filepath.Clean(path)
+	if err := vhosts.CheckExtraPath(path); err != nil {
+		return "", err
+	}
+
+	// Ni el nombre ni la carpeta pueden estar ya en uso. Se mira también
+	// config.json, por si hay una carpeta agregada que ahora no está disponible.
+	sites, _, err := allSites()
+	if err != nil {
+		return "", err
+	}
+	for _, s := range sites {
+		if s.Name == n || strings.EqualFold(s.Folder, path) {
+			return "", i18n.Err("sites.nameTaken", "domain", s.Domain, "path", s.Folder)
+		}
+	}
+	for _, e := range config.Current().Sites {
+		if e.Name == n || strings.EqualFold(e.Path, path) {
+			return "", i18n.Err("sites.nameTaken", "domain", e.Name+vhosts.TLD, "path", e.Path)
+		}
+	}
+
+	err = config.Update(func(s *config.Settings) {
+		s.Sites = append(s.Sites, config.ExtraSite{Name: n, Path: path})
+	})
+	if err != nil {
+		return "", err
+	}
+	m.env.Log.Printf("[sitios] carpeta agregada: %s%s -> %s", n, vhosts.TLD, path)
+
+	if _, err := m.ReloadSites(); err != nil {
+		// Nginx no aceptó la configuración: se deshace, para que el próximo
+		// arranque no falle por este sitio.
+		if undoErr := m.forgetSite(n); undoErr != nil {
+			return "", errors.Join(err, undoErr)
+		}
+		_, _ = m.ReloadSites()
+		return "", err
+	}
+	return n + vhosts.TLD, nil
+}
+
+// RemoveSite saca de la lista un proyecto agregado con AddSite. NUNCA borra la
+// carpeta: solo la olvida. Los sitios de www/ no se pueden quitar por aquí.
+func (m *ServiceManager) RemoveSite(name string) error {
+	if err := m.forgetSite(name); err != nil {
+		return err
+	}
+	_, err := m.ReloadSites()
+	return err
+}
+
+// forgetSite borra la entrada de config.json (nombre y ruta).
+func (m *ServiceManager) forgetSite(name string) error {
+	found := false
+	err := config.Update(func(s *config.Settings) {
+		var keep []config.ExtraSite
+		for _, e := range s.Sites {
+			if e.Name == name {
+				found = true
+				continue
+			}
+			keep = append(keep, e)
+		}
+		s.Sites = keep
+	})
+	if err != nil {
+		return err
+	}
+	if !found {
+		return i18n.Err("err.unknownSite", "name", name)
+	}
+	m.env.Log.Printf("[sitios] quitado de la lista: %s%s (la carpeta no se toca)", name, vhosts.TLD)
+	return nil
 }
 
 // HostsStatus es el estado del archivo hosts respecto de los sitios de www/.
@@ -477,13 +568,19 @@ func (m *ServiceManager) SyncHosts() error {
 }
 
 func (m *ServiceManager) siteDomains() ([]string, error) {
-	sites, _, err := allSites()
+	sites, skipped, err := allSites()
 	if err != nil {
 		return nil, err
 	}
 	domains := make([]string, 0, len(sites))
 	for _, s := range sites {
 		domains = append(domains, s.Domain)
+	}
+	// Carpetas de otras rutas que ahora no están (ver Skipped.Domain).
+	for _, s := range skipped {
+		if s.Domain != "" && !slices.Contains(domains, s.Domain) {
+			domains = append(domains, s.Domain)
+		}
 	}
 	return domains, nil
 }
@@ -514,6 +611,7 @@ func (m *ServiceManager) SaveSettings(next config.Settings) ([]string, error) {
 	old, _ := config.Load()
 	// Lo que no se edita en esta pantalla se conserva tal cual.
 	next.PHP, next.SSL, next.Lang = old.PHP, old.SSL, old.Lang // se cambian con sus propios botones
+	next.Sites = old.Sites
 	if err := next.Validate(); err != nil {
 		return nil, err
 	}
@@ -572,9 +670,9 @@ func (m *ServiceManager) SaveSettings(next config.Settings) ([]string, error) {
 	}
 
 	if err := config.Update(func(s *config.Settings) {
-		php, ssl := s.PHP, s.SSL
+		php, ssl, sites := s.PHP, s.SSL, s.Sites
 		*s = next
-		s.PHP, s.SSL = php, ssl
+		s.PHP, s.SSL, s.Sites = php, ssl, sites
 	}); err != nil {
 		return nil, err
 	}

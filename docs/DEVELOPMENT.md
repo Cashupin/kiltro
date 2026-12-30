@@ -168,6 +168,10 @@ o al pulsar "Recargar sitios".
 
 - **Nuevo sitio**: crea la carpeta vacía en `www/` (el nombre se normaliza: "Mi Tienda" → `mi-tienda.test`)
   y recarga los sitios. Pon tu proyecto dentro de esa carpeta.
+- **Agregar carpeta**: suma un proyecto que está en otra ruta, sin copiarlo ni moverlo. Se guarda
+  en `config.json` (`"sites": [{"name": "tienda", "path": "D:\\trabajo\\tienda"}]`). No se
+  admite un disco completo ni una ruta con `$` (Nginx lo toma como variable). Si la carpeta no
+  está disponible, se avisa, los demás sitios siguen y su dominio se conserva en el hosts.
 - Cada sitio tiene botones **Abrir** (navegador), **Carpeta** (Explorador) y **Terminal**
   (Windows Terminal si está instalado; si no, PowerShell) abierta en la carpeta del proyecto.
 - Adminer no aparece en la lista: se abre con su botón.

@@ -303,6 +303,38 @@ func (a *App) CreateSite(name string) (string, error) {
 	return domain, err
 }
 
+// AddSite agrega un proyecto que está en otra ruta, sin copiarlo ni moverlo.
+// Devuelve el dominio (ej. "tienda.test").
+func (a *App) AddSite(name, path string) (string, error) {
+	if err := a.ready(); err != nil {
+		return "", err
+	}
+	domain, err := a.manager.AddSite(name, path)
+	if err == nil {
+		go a.syncHostsInBackground() // dominio nuevo: hay que agregarlo al hosts (UAC)
+	}
+	return domain, err
+}
+
+// RemoveSite saca de la lista un proyecto de otra ruta. No borra la carpeta.
+func (a *App) RemoveSite(name string) error {
+	if err := a.ready(); err != nil {
+		return err
+	}
+	if err := a.manager.RemoveSite(name); err != nil {
+		return err
+	}
+	go a.syncHostsInBackground()
+	return nil
+}
+
+// ChooseSiteFolder abre el diálogo de Windows para "Agregar carpeta". "" si se canceló.
+func (a *App) ChooseSiteFolder() (string, error) {
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: i18n.T("sites.chooseTitle"),
+	})
+}
+
 // SettingsView es lo que recibe la pantalla de configuración.
 type SettingsView struct {
 	Settings   config.Settings `json:"settings"`
@@ -338,7 +370,7 @@ func (a *App) SaveSettings(s config.Settings) ([]string, error) {
 // ChooseFolder abre el diálogo de Windows para elegir una carpeta. "" si se canceló.
 func (a *App) ChooseFolder(current string) (string, error) {
 	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-		Title:            "Carpeta de proyectos",
+		Title:            i18n.T("settings.www"),
 		DefaultDirectory: current,
 	})
 }

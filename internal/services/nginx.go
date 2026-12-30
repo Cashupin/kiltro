@@ -298,7 +298,7 @@ func (n *Nginx) generateSites(exe string) ([]vhosts.Site, error) {
 		return nil, err
 	}
 	for _, s := range skipped {
-		n.env.Log.Printf("[nginx] carpeta www\\%s ignorada: %s", s.Folder, s.Reason)
+		n.env.Log.Printf("[nginx] carpeta %s ignorada: %s", s.Folder, s.Reason)
 	}
 
 	cfg := config.Current()

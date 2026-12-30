@@ -124,6 +124,14 @@ desinstalar Kiltro, `www\` y `data\` se conservan (salvo que marques lo contrari
 </details>
 
 <details>
+<summary><strong>Mi proyecto está en otra carpeta, ¿tengo que moverlo?</strong></summary>
+
+No. Desde la versión 0.2.0, pulsa **＋ Agregar carpeta** en Sitios y elige la carpeta donde
+está. Se sirve en `<nombre>.test` igual que los demás, sin copiarla ni moverla. **Quitar** solo
+la saca de la lista: nunca borra tu carpeta.
+</details>
+
+<details>
 <summary><strong>¿Cómo uso otra versión de PHP?</strong></summary>
 
 Descarga el zip de la versión desde [windows.php.net](https://windows.php.net/download/)

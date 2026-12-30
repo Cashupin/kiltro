@@ -1,5 +1,19 @@
 export namespace config {
 	
+	export class ExtraSite {
+	    name: string;
+	    path: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ExtraSite(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.path = source["path"];
+	    }
+	}
 	export class Settings {
 	    php?: string;
 	    ssl?: boolean;
@@ -11,6 +25,7 @@ export namespace config {
 	    phpWorkers: number;
 	    lan?: boolean;
 	    www?: string;
+	    sites?: ExtraSite[];
 	    lang?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -29,8 +44,27 @@ export namespace config {
 	        this.phpWorkers = source["phpWorkers"];
 	        this.lan = source["lan"];
 	        this.www = source["www"];
+	        this.sites = this.convertValues(source["sites"], ExtraSite);
 	        this.lang = source["lang"];
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 
 }
@@ -266,6 +300,7 @@ export namespace vhosts {
 	    folder: string;
 	    root: string;
 	    laravel: boolean;
+	    extra: boolean;
 	    tool: boolean;
 	    localOnly: boolean;
 	
@@ -280,6 +315,7 @@ export namespace vhosts {
 	        this.folder = source["folder"];
 	        this.root = source["root"];
 	        this.laravel = source["laravel"];
+	        this.extra = source["extra"];
 	        this.tool = source["tool"];
 	        this.localOnly = source["localOnly"];
 	    }
@@ -287,6 +323,7 @@ export namespace vhosts {
 	export class Skipped {
 	    folder: string;
 	    reason: string;
+	    extra: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Skipped(source);
@@ -296,6 +333,7 @@ export namespace vhosts {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.folder = source["folder"];
 	        this.reason = source["reason"];
+	        this.extra = source["extra"];
 	    }
 	}
 

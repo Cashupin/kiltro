@@ -6,8 +6,16 @@ export function AddShimsToPath() {
   return window['go']['main']['App']['AddShimsToPath']();
 }
 
+export function AddSite(arg1, arg2) {
+  return window['go']['main']['App']['AddSite'](arg1, arg2);
+}
+
 export function ChooseFolder(arg1) {
   return window['go']['main']['App']['ChooseFolder'](arg1);
+}
+
+export function ChooseSiteFolder() {
+  return window['go']['main']['App']['ChooseSiteFolder']();
 }
 
 export function ClearLog(arg1) {
@@ -100,6 +108,10 @@ export function ReloadSites() {
 
 export function RemoveShimsFromPath() {
   return window['go']['main']['App']['RemoveShimsFromPath']();
+}
+
+export function RemoveSite(arg1) {
+  return window['go']['main']['App']['RemoveSite'](arg1);
 }
 
 export function SaveSettings(arg1) {

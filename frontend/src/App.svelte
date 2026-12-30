@@ -4,7 +4,7 @@
   import {
     GetServices, StartService, StopService, StartAll, StopAll, GetSites, ReloadSites,
     GetHostsStatus, SyncHosts, OpenAdminer, GetPHPVersions, SetPHPVersion,
-    OpenSiteFolder, OpenSiteTerminal, CreateSite,
+    OpenSiteFolder, OpenSiteTerminal, CreateSite, AddSite, RemoveSite, ChooseSiteFolder,
     GetSSLStatus, EnableSSL, DisableSSL, GetDevWarning,
   } from '../wailsjs/go/main/App.js'
   import { EventsOn, BrowserOpenURL } from '../wailsjs/runtime/runtime.js'
@@ -105,6 +105,66 @@
       createMsg = tr('sites.created', { domain })
       newName = ''
       creating = false
+    } catch (e) {
+      createIsError = true
+      createMsg = String(e)
+    } finally {
+      await refreshSites()
+      await refreshHosts()
+    }
+  }
+
+  // "Agregar carpeta": un proyecto que está en otra ruta (no se copia ni se mueve).
+  let addPath = ''   // carpeta elegida; '' = formulario cerrado
+  let addName = ''
+  let adding = false
+
+  // Nombre sugerido a partir de la carpeta: "D:\Mis Webs\Peluquería_2" -> "peluqueria-2"
+  function suggestName(path: string): string {
+    const folder = path.split(/[\\/]/).filter(Boolean).pop() ?? ''
+    return folder.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  }
+
+  async function chooseSite() {
+    createMsg = ''
+    creating = false
+    try {
+      const dir = await ChooseSiteFolder()
+      if (!dir) return // canceló el diálogo
+      addPath = dir
+      addName = suggestName(dir)
+    } catch (e) {
+      createIsError = true
+      createMsg = String(e)
+    }
+  }
+
+  async function addSite() {
+    createMsg = ''
+    adding = true
+    try {
+      const domain = await AddSite(addName, addPath)
+      createIsError = false
+      createMsg = tr('sites.added', { domain })
+      addPath = ''
+    } catch (e) {
+      createIsError = true
+      createMsg = String(e)
+    } finally {
+      adding = false
+      await refreshSites()
+      await refreshHosts()
+    }
+  }
+
+  // Saca de la lista un proyecto de otra ruta (la carpeta no se borra).
+  async function removeSite(name: string) {
+    createMsg = ''
+    try {
+      await RemoveSite(name)
+      createIsError = false
+      createMsg = tr('sites.removed', { domain: name + '.test' })
     } catch (e) {
       createIsError = true
       createMsg = String(e)
@@ -252,7 +312,8 @@
   const isOn = (s: services.Info) => s.status === 'running' || s.status === 'starting'
 
   // Vista previa del dominio del sitio nuevo: "Mi Tienda" -> "mi-tienda.test"
-  $: newSiteDomain = newName.trim() ? newName.trim().toLowerCase().replace(/[ _]/g, '-') + '.test' : ''
+  const domainOf = (name: string) => (name.trim() ? name.trim().toLowerCase().replace(/[ _]/g, '-') + '.test' : '')
+  $: newSiteDomain = domainOf(newName)
 
   async function toggle(s: services.Info) {
     errorMsg = ''
@@ -394,7 +455,8 @@
         <button class="ghost small" on:click={reloadSites} disabled={reloading} title={$t('sites.reloadTitle')}>
           {reloading ? $t('sites.reloading') : $t('common.reload')}
         </button>
-        <button class="small primary" on:click={() => { creating = !creating; createMsg = '' }}>{$t('sites.new')}</button>
+        <button class="small" on:click={chooseSite} title={$t('sites.addTitle')}>{$t('sites.add')}</button>
+        <button class="small primary" on:click={() => { creating = !creating; createMsg = ''; addPath = '' }}>{$t('sites.new')}</button>
       </div>
 
       {#if creating}
@@ -404,6 +466,16 @@
           <span class="spacer"></span>
           <button type="submit" class="primary small" disabled={!newName.trim()}>{$t('sites.create')}</button>
           <button type="button" class="ghost small" on:click={() => (creating = false)}>{$t('common.cancel')}</button>
+        </form>
+      {/if}
+      {#if addPath}
+        <form class="newsite" on:submit|preventDefault={addSite}>
+          <code class="path" title={addPath}>{addPath}</code>
+          <input bind:value={addName} placeholder={$t('sites.namePlaceholder')} />
+          <span class="muted">{domainOf(addName)}</span>
+          <span class="spacer"></span>
+          <button type="submit" class="primary small" disabled={adding || !addName.trim()}>{$t('sites.addButton')}</button>
+          <button type="button" class="ghost small" on:click={() => (addPath = '')}>{$t('common.cancel')}</button>
         </form>
       {/if}
       {#if createMsg}
@@ -418,19 +490,27 @@
             <div class="site-main">
               <a href={scheme + site.domain} on:click|preventDefault={() => openSite(site.domain)}>{scheme}{site.domain}</a>
               {#if site.laravel}<span class="badge">Laravel</span>{/if}
+              {#if site.extra}<span class="badge plain">{$t('sites.extra')}</span>{/if}
               <code class="path" title={site.root}>{site.root}</code>
             </div>
             <div class="site-actions">
               <button class="ghost small" on:click={() => openSite(site.domain)}>{$t('sites.open')}</button>
               <button class="ghost small" on:click={() => siteAction(() => OpenSiteFolder(site.name))}>{$t('sites.folder')}</button>
               <button class="ghost small" on:click={() => siteAction(() => OpenSiteTerminal(site.name))}>{$t('sites.terminal')}</button>
+              {#if site.extra}
+                <button class="ghost small" on:click={() => removeSite(site.name)} title={$t('sites.removeTitle')}>{$t('sites.remove')}</button>
+              {/if}
             </div>
           </div>
         {/each}
       {/if}
 
       {#each skipped as sk}
-        <p class="msg warn">{@html $th('sites.skipped', { folder: sk.folder, reason: sk.reason })}</p>
+        <p class="msg warn">{@html $th('sites.skipped', { folder: sk.folder, reason: sk.reason })}
+          {#if sk.extra}
+            <button class="ghost small" on:click={() => removeSite(sk.extra)} title={$t('sites.removeTitle')}>{$t('sites.remove')}</button>
+          {/if}
+        </p>
       {/each}
       {#if sitesMsg}
         <p class="msg {sitesMsgOk ? 'muted' : 'error'}">{sitesMsg}</p>
@@ -695,6 +775,12 @@
     color: #fb923c;
     font-size: 0.8em;
     font-weight: 600;
+  }
+  /* "otra ruta": solo informa, así que en gris. */
+  .badge.plain {
+    background: var(--surface-2);
+    color: var(--muted);
+    white-space: nowrap;
   }
   .msg {
     margin: 0.3rem 1rem 0.6rem;

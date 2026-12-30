@@ -129,9 +129,14 @@ func phpSingleQuoted(s string) string {
 // herramientas (Adminer, si está instalado). Lo usan Nginx (vhosts), la UI y
 // el archivo hosts, para que los tres vean siempre la misma lista.
 func allSites() ([]vhosts.Site, []vhosts.Skipped, error) {
-	sites, skipped, err := vhosts.Scan(config.Current().WWWDir())
+	cfg := config.Current()
+	sites, skipped, err := vhosts.Scan(cfg.WWWDir())
 	if err != nil {
 		return nil, nil, err
+	}
+	// Proyectos de otras rutas ("Agregar carpeta").
+	for _, e := range cfg.Sites {
+		sites, skipped = vhosts.AddExtra(sites, skipped, e.Name, e.Path)
 	}
 	adminer, err := prepareAdminer()
 	if err != nil {
