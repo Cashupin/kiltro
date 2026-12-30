@@ -217,7 +217,7 @@ Trabajar **una etapa a la vez**. No adelantar trabajo de etapas siguientes.
 
 ## Estado actual
 
-**Etapas 1 a 11 completas** (2026-11-07). **Kiltro 0.1.0 publicado** (repo público, tag `v0.1.0`, GitHub Release con setup, zip portable y SHA256SUMS). **0.2.0 en preparación** (`wails.json` ya en 0.2.0): 11e, 11f, 12 y arreglo del certificado HTTPS. Siguiente: 12b (Node) y Etapa 13 (extensiones de PHP) → 0.3.0.
+**Etapas 1 a 11 completas** (2026-11-07). **Kiltro 0.1.0 publicado** (repo público, tag `v0.1.0`, GitHub Release con setup, zip portable y SHA256SUMS). **Kiltro 0.2.0 publicado** (2026-12-30, tag `v0.2.0`): 11e, 11f, 12, certificados https para PHP y arreglo del certificado HTTPS. Siguiente: 12b (Node) y Etapa 13 (extensiones de PHP) → 0.3.0.
 
 Notas para las próximas etapas:
 - La plantilla svelte-ts de Wails v2.17.1 trae Svelte 5: se usa `mount()` en `main.ts`, pero
