@@ -7,7 +7,7 @@
     OpenSiteFolder, OpenSiteTerminal, CreateSite, AddSite, RemoveSite, ChooseSiteFolder,
     GetSSLStatus, EnableSSL, DisableSSL, GetDevWarning,
   } from '../wailsjs/go/main/App.js'
-  import { EventsOn, BrowserOpenURL } from '../wailsjs/runtime/runtime.js'
+  import { EventsOn, BrowserOpenURL, ClipboardSetText } from '../wailsjs/runtime/runtime.js'
   import Settings from './Settings.svelte'
   import Logs from './Logs.svelte'
   import logo from './assets/images/kiltro.svg' // mismo dibujo que el ícono del exe (build/kiltro.svg)
@@ -46,7 +46,14 @@
     }
   }
 
+  const MORE = '__more__' // opción "Descargar otra versión…": lleva a Configuración
+
   async function changePhp() {
+    if (phpChoice === MORE) {
+      phpChoice = phpVersions.find((v) => v.selected)?.name ?? ''
+      await showTab('settings')
+      return
+    }
     errorMsg = ''
     switchingPhp = true
     try {
@@ -308,6 +315,18 @@
       await refresh()
     }
   }
+  // Las direcciones de red se asignan al arrancar Nginx: volver a pedir los sitios.
+  $: nginxRunning = list.some((s) => s.name === 'nginx' && s.status === 'running')
+  $: if (nginxRunning) refreshSites()
+
+  // Copiar la dirección de red de un sitio (para abrirlo en el teléfono).
+  let copiedLan = '' // nombre del sitio recién copiado
+  async function copyLan(site: vhosts.Site) {
+    await ClipboardSetText(site.lanUrl)
+    copiedLan = site.name
+    setTimeout(() => (copiedLan = ''), 1500)
+  }
+
   $: runningCount = list.filter((s) => s.status === 'running').length
   const isOn = (s: services.Info) => s.status === 'running' || s.status === 'starting'
 
@@ -344,6 +363,7 @@
     tab = t
     if (t === 'services') {
       await refresh()
+      await refreshPhpVersions() // en Configuración se pudo descargar o borrar una
       await refreshSites()
       await refreshHosts()
       await refreshSsl()
@@ -417,11 +437,12 @@
             {#if s.name === 'php' && phpVersions.length > 0}
               <!-- Cambiar la versión reinicia PHP si está corriendo -->
               <select bind:value={phpChoice} on:change={changePhp}
-                disabled={switchingPhp || busy['php'] || phpVersions.length < 2}
+                disabled={switchingPhp || busy['php']}
                 title={$t('services.phpSelectTitle')}>
                 {#each phpVersions as v (v.name)}
                   <option value={v.name}>{phpLabel(v)}</option>
                 {/each}
+                <option value={MORE}>{$t('phpdl.more')}</option>
               </select>
             {/if}
           </div>
@@ -487,11 +508,21 @@
       {:else}
         {#each projects as site (site.name)}
           <div class="site">
-            <div class="site-main">
-              <a href={scheme + site.domain} on:click|preventDefault={() => openSite(site.domain)}>{scheme}{site.domain}</a>
-              {#if site.laravel}<span class="badge">Laravel</span>{/if}
-              {#if site.extra}<span class="badge plain">{$t('sites.extra')}</span>{/if}
-              <code class="path" title={site.root}>{site.root}</code>
+            <div class="site-info">
+              <div class="site-main">
+                <a href={scheme + site.domain} on:click|preventDefault={() => openSite(site.domain)}>{scheme}{site.domain}</a>
+                {#if site.laravel}<span class="badge">Laravel</span>{/if}
+                {#if site.extra}<span class="badge plain">{$t('sites.extra')}</span>{/if}
+                <code class="path" title={site.root}>{site.root}</code>
+              </div>
+              {#if site.lanUrl}
+                <div class="site-lan" title={$t('sites.lanTitle')}>
+                  <span class="muted">{$t('sites.lan')}</span> <code>{site.lanUrl}</code>
+                  <button class="ghost small" on:click={() => copyLan(site)}>
+                    {copiedLan === site.name ? $t('logs.copied') : $t('logs.copy')}
+                  </button>
+                </div>
+              {/if}
             </div>
             <div class="site-actions">
               <button class="ghost small" on:click={() => openSite(site.domain)}>{$t('sites.open')}</button>
@@ -746,6 +777,16 @@
   }
   .site:hover {
     background: rgba(255, 255, 255, 0.02);
+  }
+  .site-info {
+    min-width: 0;
+  }
+  .site-lan {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+    font-size: 0.92em;
   }
   .site-main {
     display: flex;

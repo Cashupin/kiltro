@@ -153,14 +153,14 @@ func (r *Redis) watch(cmd *exec.Cmd, exited chan struct{}, console *bytes.Buffer
 	if expected {
 		r.status, r.lastErr = StatusStopped, ""
 	} else {
-		msg := "Redis terminó inesperadamente"
+		msg := i18n.T("err.crashed", "name", "Redis")
 		if waitErr != nil {
 			msg += " (" + waitErr.Error() + ")"
 		}
 		if out := strings.TrimSpace(console.String()); out != "" {
 			msg += ": " + lastLines(out, 3)
 		} else {
-			msg += "; revisa " + redisLog()
+			msg += i18n.T("err.checkLog", "log", redisLog())
 		}
 		r.status, r.lastErr = StatusError, msg
 	}

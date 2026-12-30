@@ -21,6 +21,9 @@ type Options struct {
 	// escucha también en SSLListen (ej. "127.0.0.1:443") con el certificado que devuelve SSLCert.
 	SSLListen string
 	SSLCert   func(domain string) (cert, key string)
+
+	// Red local: puerto propio de cada sitio, por nombre. nil = red local apagada.
+	LANPorts map[string]int
 }
 
 // Datos que recibe vhost.conf.tmpl. Las rutas van con "/" (Nginx las acepta
@@ -37,6 +40,7 @@ type templateData struct {
 	SSLListen   string
 	SSLCert     string
 	SSLKey      string
+	LANPort     int // 0 = no se abre a la red
 }
 
 // Generate escribe un <dominio>.conf por sitio en opts.SitesDir y borra los
@@ -66,6 +70,7 @@ func Generate(sites []Site, opts Options) error {
 			LocalOnly:   s.LocalOnly,
 			Listen:      opts.Listen,
 			FastcgiConf: filepath.ToSlash(opts.FastcgiConf),
+			LANPort:     opts.LANPorts[s.Name],
 		}
 		if opts.SSLCert != nil {
 			cert, key := opts.SSLCert(s.Domain)

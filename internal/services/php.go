@@ -34,7 +34,7 @@ const (
 
 // Extensiones que se activan al crear el php.ini por primera vez (lo típico para Laravel).
 var phpDefaultExtensions = []string{
-	"curl", "fileinfo", "gd", "intl", "mbstring",
+	"curl", "fileinfo", "gd", "gd2", "intl", "mbstring", // gd2: así se llama gd en PHP 7.4
 	"openssl", "pdo_mysql", "pdo_sqlite", "sqlite3", "zip",
 }
 

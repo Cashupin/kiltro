@@ -267,14 +267,14 @@ func (m *MySQL) watch(cmd *exec.Cmd, exited chan struct{}, logOffset int64) {
 	if expected {
 		m.status, m.lastErr = StatusStopped, ""
 	} else {
-		msg := "MySQL terminó inesperadamente"
+		msg := i18n.T("err.crashed", "name", "MySQL")
 		if waitErr != nil {
 			msg += " (" + waitErr.Error() + ")"
 		}
 		if tail := lastErrorLines(mysqlErrorLog(), logOffset, 3); tail != "" {
 			msg += ": " + tail
 		} else {
-			msg += "; revisa " + mysqlErrorLog()
+			msg += i18n.T("err.checkLog", "log", mysqlErrorLog())
 		}
 		m.status, m.lastErr = StatusError, msg
 	}

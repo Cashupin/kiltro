@@ -4,9 +4,11 @@
   import {
     GetSettings, SaveSettings, ChooseFolder, UninstallCA, GetAppRoot,
     GetShimsStatus, AddShimsToPath, RemoveShimsFromPath, GetVersion,
+    GetSSLStatus, EnableSSL,
   } from '../wailsjs/go/main/App.js'
   import { config, services } from '../wailsjs/go/models'
   import { BrowserOpenURL } from '../wailsjs/runtime/runtime.js'
+  import PHPVersions from './PHPVersions.svelte'
   import { t, th, tr, langPref, supported, changeLanguage } from './i18n'
 
   // Valores del formulario
@@ -84,6 +86,35 @@
     }
   }
 
+  // Si el certificado está instalado se ofrece quitarlo; si no, instalarlo.
+  let ssl: services.SSLStatus | null = null
+  let installing = false
+  async function loadSsl() {
+    try {
+      ssl = await GetSSLStatus()
+    } catch (e) {
+      caMsgIsError = true
+      caMsg = String(e)
+    }
+  }
+
+  // Lo mismo que "Activar" en la pestaña Servicios: instala el certificado y activa HTTPS.
+  async function installCA() {
+    installing = true
+    caMsg = ''
+    try {
+      await EnableSSL()
+      caMsgIsError = false
+      caMsg = tr('ca.installed')
+    } catch (e) {
+      caMsgIsError = true
+      caMsg = String(e)
+    } finally {
+      installing = false
+      await loadSsl()
+    }
+  }
+
   async function uninstallCA() {
     uninstalling = true
     caMsg = ''
@@ -97,6 +128,7 @@
     } finally {
       uninstalling = false
       confirmUninstall = false
+      await loadSsl()
     }
   }
 
@@ -156,6 +188,7 @@
     version = await GetVersion()
     await load()
     await loadShims()
+    await loadSsl()
   })
 </script>
 
@@ -228,6 +261,8 @@
     {#if msg}<span class={msgIsError ? 'error' : 'ok'}>{msg}</span>{/if}
   </div>
 
+  <PHPVersions />
+
   <div class="card">
     <div class="card-title">{$t('lang.title')}</div>
     <div class="body">
@@ -272,11 +307,18 @@
   </div>
 
   <div class="card">
-    <div class="card-title">HTTPS</div>
+    <div class="card-title">
+      <span class="dot" class:ok={ssl?.trusted}></span>
+      HTTPS
+    </div>
     <div class="body">
-      <p class="muted small first">{@html $th('ca.help')}</p>
+      <p class="muted small first">{@html $th(ssl?.trusted ? 'ca.help' : 'ca.helpInstall')}</p>
       <div class="row">
-        {#if !confirmUninstall}
+        {#if !ssl?.trusted}
+          <button class="outline" on:click={installCA} disabled={installing || !ssl?.available}>
+            {installing ? $t('common.waitingConfirm') : $t('ca.install')}
+          </button>
+        {:else if !confirmUninstall}
           <button on:click={() => (confirmUninstall = true)} disabled={uninstalling}>{$t('ca.uninstall')}</button>
         {:else}
           <span class="warn">{$t('ca.sure')}</span>
@@ -286,6 +328,7 @@
           <button class="ghost" on:click={() => (confirmUninstall = false)} disabled={uninstalling}>{$t('common.cancel')}</button>
         {/if}
       </div>
+      {#if ssl?.error}<p class="error small">{ssl.error}</p>{/if}
       {#if caMsg}<p class={caMsgIsError ? 'error' : 'ok'}>{caMsg}</p>{/if}
     </div>
   </div>

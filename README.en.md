@@ -42,7 +42,7 @@ get by anywhere. Kiltro is that for your PC.
   projects are detected and served from `public/`.
 - **Local HTTPS in one click.** Valid certificates for `https://*.test`, with the padlock in
   Chrome, Edge and Firefox.
-- **Switch PHP versions** from a dropdown. Each version keeps its own `php.ini`.
+- **Download and switch PHP versions** (7.4 to 8.6) from the app. Each version keeps its own `php.ini`.
 - **`php` and `composer` in any terminal**, always using the version selected in Kiltro.
 - **Built-in database manager** (Adminer, with its own theme) one click away.
 - **Doesn't run as administrator.** It only asks for permission (UAC) to update the `hosts`
@@ -135,16 +135,25 @@ list: your folder is never deleted.
 <details>
 <summary><strong>How do I use another PHP version?</strong></summary>
 
-Download the zip for that version from [windows.php.net](https://windows.php.net/download/)
-(the **NTS x64** build is recommended) and extract it to `C:\kiltro\bin\php\php-<version>\`.
-It shows up in the PHP dropdown. A built-in downloader is coming soon.
+Under **Settings → PHP versions** click "Show versions to download" and pick one (from version
+0.2.0). Kiltro downloads it from the official site, verifies it and installs it. Then select it in
+the PHP dropdown, under Services.
+
+You can also do it by hand: extract the zip (**NTS x64**) from
+[windows.php.net](https://windows.php.net/download/) to `C:\kiltro\bin\php\php-<version>\`.
+Unsupported versions, such as 7.4, no longer get patches: use them only for projects that need them.
 </details>
 
 <details>
 <summary><strong>Can I open my sites from my phone?</strong></summary>
 
-Yes: in **Settings** enable "Reachable from the local network" and use your PC's IP. It's off by default so nobody else on your network can see your
-projects.
+Yes, from version 0.2.0: in **Settings** enable "Reachable from the local network". Under
+**Services**, each site shows its network address (e.g. `http://192.168.1.20:8100`) with a **Copy**
+button. Open it on your phone, connected to the same network. It's off by default so nobody else
+on your network can see your projects.
+
+If it doesn't load, allow `nginx.exe` in Windows Firewall. In Laravel, links built from
+`APP_URL` still point to `.test`, which your phone doesn't know.
 </details>
 
 <details>

@@ -52,6 +52,8 @@ type ServiceManager struct {
 
 	hostsMu  sync.Mutex // un solo aviso de UAC a la vez
 	hostsErr string     // error del último intento de actualizar el hosts
+
+	phpDL phpDownloader // descarga de PHP en curso (ver phpdownload.go)
 }
 
 // NewManager crea el manager, abre logs/kiltro.log, crea el Job Object y
@@ -250,8 +252,21 @@ func (m *ServiceManager) List() []Info {
 
 // Sites devuelve los proyectos de www/ más las herramientas (Adminer). Escanea
 // en el momento (es barato). Los vhosts de Nginx se regeneran con ReloadSites.
+//
+// Con la red local activada, agrega a cada sitio la dirección para abrirlo desde
+// otro equipo (ver lan.go).
 func (m *ServiceManager) Sites() ([]vhosts.Site, []vhosts.Skipped, error) {
-	return allSites()
+	sites, skipped, err := allSites()
+	if cfg := config.Current(); err == nil && cfg.LAN {
+		if ip := lanIP(); ip != "" {
+			for i, s := range sites {
+				if p := cfg.LANPorts[s.Name]; p != 0 && !s.LocalOnly {
+					sites[i].LANURL = fmt.Sprintf("http://%s:%d", ip, p)
+				}
+			}
+		}
+	}
+	return sites, skipped, err
 }
 
 // ReloadSites regenera los vhosts y, si nginx corre, lo recarga sin cortarlo.
@@ -271,12 +286,14 @@ func (m *ServiceManager) ReloadSites() ([]vhosts.Site, error) {
 type SSLStatus struct {
 	Enabled   bool   `json:"enabled"`   // HTTPS activado (config.json)
 	Available bool   `json:"available"` // mkcert está en bin/mkcert/
+	Trusted   bool   `json:"trusted"`   // el certificado de Kiltro está instalado en Windows
 	Error     string `json:"error"`     // ej. falta mkcert
 }
 
 // SSLStatus dice si HTTPS está activado y si se puede activar.
 func (m *ServiceManager) SSLStatus() SSLStatus {
-	st := SSLStatus{Enabled: sslEnabled()}
+	// TrustedByUser alcanza: el almacén del usuario incluye los de la máquina.
+	st := SSLStatus{Enabled: sslEnabled(), Trusted: certs.TrustedByUser()}
 	if _, err := certs.Exe(); err != nil {
 		st.Error = err.Error()
 	} else {
@@ -297,9 +314,13 @@ func (m *ServiceManager) EnableSSL() error {
 	m.opMu.Lock()
 	defer m.opMu.Unlock()
 
-	if err := procutil.CheckPortFree(config.Current().HTTPSPort); err != nil {
-		m.env.Log.Printf("[ssl] no se activa: %v", err)
-		return err
+	// Si HTTPS ya estaba activado, el 443 lo usa nuestro propio Nginx (pasa si
+	// el certificado se borró a mano de Windows y se reinstala desde Configuración).
+	if !sslEnabled() {
+		if err := procutil.CheckPortFree(config.Current().HTTPSPort); err != nil {
+			m.env.Log.Printf("[ssl] no se activa: %v", err)
+			return err
+		}
 	}
 	if certs.TrustedByMachine() {
 		// La instaló el instalador de Kiltro (como admin): no hace falta el
@@ -611,7 +632,7 @@ func (m *ServiceManager) SaveSettings(next config.Settings) ([]string, error) {
 	old, _ := config.Load()
 	// Lo que no se edita en esta pantalla se conserva tal cual.
 	next.PHP, next.SSL, next.Lang = old.PHP, old.SSL, old.Lang // se cambian con sus propios botones
-	next.Sites = old.Sites
+	next.Sites, next.LANPorts = old.Sites, old.LANPorts
 	if err := next.Validate(); err != nil {
 		return nil, err
 	}
@@ -670,9 +691,9 @@ func (m *ServiceManager) SaveSettings(next config.Settings) ([]string, error) {
 	}
 
 	if err := config.Update(func(s *config.Settings) {
-		php, ssl, sites := s.PHP, s.SSL, s.Sites
+		php, ssl, sites, lanPorts := s.PHP, s.SSL, s.Sites, s.LANPorts
 		*s = next
-		s.PHP, s.SSL, s.Sites = php, ssl, sites
+		s.PHP, s.SSL, s.Sites, s.LANPorts = php, ssl, sites, lanPorts
 	}); err != nil {
 		return nil, err
 	}

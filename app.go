@@ -221,6 +221,48 @@ func (a *App) SetPHPVersion(name string) error {
 	return a.manager.SetPHPVersion(name)
 }
 
+// GetPHPReleases devuelve las versiones de PHP que se pueden descargar (pide la
+// lista oficial por internet).
+func (a *App) GetPHPReleases() ([]services.PHPRelease, error) {
+	return services.PHPReleases(a.ctx)
+}
+
+// InstallPHP descarga e instala una versión de PHP. Vuelve al terminar; mientras
+// tanto emite "php:download" con el avance (services.PHPDownload).
+func (a *App) InstallPHP(name string) error {
+	if err := a.ready(); err != nil {
+		return err
+	}
+	return a.manager.InstallPHP(name, func() {
+		runtime.EventsEmit(a.ctx, "php:download", a.manager.PHPDownloadState())
+	})
+}
+
+// GetPHPDownload devuelve la descarga en curso (al volver a la pestaña Configuración).
+func (a *App) GetPHPDownload() (services.PHPDownload, error) {
+	if err := a.ready(); err != nil {
+		return services.PHPDownload{}, err
+	}
+	return a.manager.PHPDownloadState(), nil
+}
+
+// CancelPHPDownload corta la descarga en curso.
+func (a *App) CancelPHPDownload() error {
+	if err := a.ready(); err != nil {
+		return err
+	}
+	a.manager.CancelPHPDownload()
+	return nil
+}
+
+// RemovePHP borra una versión instalada (la elegida no se puede borrar).
+func (a *App) RemovePHP(name string) error {
+	if err := a.ready(); err != nil {
+		return err
+	}
+	return a.manager.RemovePHP(name)
+}
+
 // SitesResult es lo que recibe la UI: los sitios y las carpetas ignoradas.
 type SitesResult struct {
 	Sites   []vhosts.Site    `json:"sites"`

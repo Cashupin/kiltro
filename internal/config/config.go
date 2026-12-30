@@ -19,6 +19,7 @@ const (
 	DefaultPHPBasePort = 9000
 	DefaultPHPWorkers  = 4
 	MaxPHPWorkers      = 16
+	LANBasePort        = 8100 // primer puerto para abrir los sitios desde la red local
 )
 
 // Settings es el contenido de config.json (junto al .exe).
@@ -44,6 +45,10 @@ type Settings struct {
 	// LAN: true = Nginx atiende también a otros equipos de la red local (escucha
 	// en todas las interfaces). false (por defecto) = solo esta PC (127.0.0.1).
 	LAN bool `json:"lan,omitempty"`
+
+	// LANPorts: puerto de cada sitio en la red local (nombre → puerto). Los
+	// reparte Kiltro la primera vez y se conservan (ver services/lan.go).
+	LANPorts map[string]int `json:"lanPorts,omitempty"`
 
 	// WWW: carpeta de proyectos. Vacía = <carpeta de la app>/www.
 	WWW string `json:"www,omitempty"`

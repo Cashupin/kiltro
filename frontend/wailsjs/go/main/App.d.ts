@@ -9,6 +9,8 @@ export function AddShimsToPath():Promise<void>;
 
 export function AddSite(arg1:string,arg2:string):Promise<string>;
 
+export function CancelPHPDownload():Promise<void>;
+
 export function ChooseFolder(arg1:string):Promise<string>;
 
 export function ChooseSiteFolder():Promise<string>;
@@ -31,6 +33,10 @@ export function GetI18n():Promise<main.I18nView>;
 
 export function GetLogs():Promise<Array<logview.Log>>;
 
+export function GetPHPDownload():Promise<services.PHPDownload>;
+
+export function GetPHPReleases():Promise<Array<services.PHPRelease>>;
+
 export function GetPHPVersions():Promise<Array<services.PHPVersion>>;
 
 export function GetSSLStatus():Promise<services.SSLStatus>;
@@ -45,6 +51,8 @@ export function GetSites():Promise<main.SitesResult>;
 
 export function GetVersion():Promise<string>;
 
+export function InstallPHP(arg1:string):Promise<void>;
+
 export function OpenAdminer():Promise<void>;
 
 export function OpenLogsFolder():Promise<void>;
@@ -56,6 +64,8 @@ export function OpenSiteTerminal(arg1:string):Promise<void>;
 export function ReadLog(arg1:string):Promise<logview.Result>;
 
 export function ReloadSites():Promise<void>;
+
+export function RemovePHP(arg1:string):Promise<void>;
 
 export function RemoveShimsFromPath():Promise<void>;
 

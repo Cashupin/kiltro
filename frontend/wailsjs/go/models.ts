@@ -24,6 +24,7 @@ export namespace config {
 	    phpBasePort: number;
 	    phpWorkers: number;
 	    lan?: boolean;
+	    lanPorts?: Record<string, number>;
 	    www?: string;
 	    sites?: ExtraSite[];
 	    lang?: string;
@@ -43,6 +44,7 @@ export namespace config {
 	        this.phpBasePort = source["phpBasePort"];
 	        this.phpWorkers = source["phpWorkers"];
 	        this.lan = source["lan"];
+	        this.lanPorts = source["lanPorts"];
 	        this.www = source["www"];
 	        this.sites = this.convertValues(source["sites"], ExtraSite);
 	        this.lang = source["lang"];
@@ -235,6 +237,42 @@ export namespace services {
 	        this.detail = source["detail"];
 	    }
 	}
+	export class PHPDownload {
+	    name: string;
+	    received: number;
+	    total: number;
+	    step: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PHPDownload(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.received = source["received"];
+	        this.total = source["total"];
+	        this.step = source["step"];
+	    }
+	}
+	export class PHPRelease {
+	    name: string;
+	    version: string;
+	    size: string;
+	    installed: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new PHPRelease(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.version = source["version"];
+	        this.size = source["size"];
+	        this.installed = source["installed"];
+	    }
+	}
 	export class PHPVersion {
 	    name: string;
 	    version: string;
@@ -256,6 +294,7 @@ export namespace services {
 	export class SSLStatus {
 	    enabled: boolean;
 	    available: boolean;
+	    trusted: boolean;
 	    error: string;
 	
 	    static createFrom(source: any = {}) {
@@ -266,6 +305,7 @@ export namespace services {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.enabled = source["enabled"];
 	        this.available = source["available"];
+	        this.trusted = source["trusted"];
 	        this.error = source["error"];
 	    }
 	}
@@ -303,6 +343,7 @@ export namespace vhosts {
 	    extra: boolean;
 	    tool: boolean;
 	    localOnly: boolean;
+	    lanUrl: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Site(source);
@@ -318,6 +359,7 @@ export namespace vhosts {
 	        this.extra = source["extra"];
 	        this.tool = source["tool"];
 	        this.localOnly = source["localOnly"];
+	        this.lanUrl = source["lanUrl"];
 	    }
 	}
 	export class Skipped {

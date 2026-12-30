@@ -40,7 +40,7 @@ arregla en cualquier parte. Kiltro es eso para tu PC.
   proyectos Laravel y los sirve desde `public/`.
 - **HTTPS local con un clic.** Certificados válidos para `https://*.test`, con candado verde
   en Chrome, Edge y Firefox.
-- **Cambia de versión de PHP** desde un desplegable. Cada versión con su propio `php.ini`.
+- **Descarga y cambia de versión de PHP** (7.4 a 8.6) desde la app. Cada versión con su propio `php.ini`.
 - **`php` y `composer` en cualquier terminal**, siempre con la versión elegida en Kiltro.
 - **Gestor de bases de datos incluido** (Adminer, con tema propio) a un clic.
 - **No corre como administrador.** Solo pide permiso (UAC) para actualizar el archivo
@@ -134,16 +134,25 @@ la saca de la lista: nunca borra tu carpeta.
 <details>
 <summary><strong>¿Cómo uso otra versión de PHP?</strong></summary>
 
-Descarga el zip de la versión desde [windows.php.net](https://windows.php.net/download/)
-(se recomienda la build **NTS x64**) y descomprímelo en `C:\kiltro\bin\php\php-<versión>\`.
-Aparece en el desplegable de PHP. Pronto habrá un descargador dentro de Kiltro.
+En **Configuración → Versiones de PHP** pulsa "Ver versiones para descargar" y elige una (desde
+la versión 0.2.0). Kiltro la baja del sitio oficial, la verifica y la instala. Después elígela en
+el desplegable de PHP, en Servicios.
+
+También puedes hacerlo a mano: descomprime el zip (**NTS x64**) de
+[windows.php.net](https://windows.php.net/download/) en `C:\kiltro\bin\php\php-<versión>\`. Las
+versiones sin soporte, como la 7.4, ya no reciben parches: úsalas solo para proyectos que las necesiten.
 </details>
 
 <details>
 <summary><strong>¿Puedo ver mis sitios desde el celular?</strong></summary>
 
-Sí: en **Configuración** activa "Accesible desde la red local" y entra con la IP de tu PC.
-Viene apagado para que nadie más de tu red vea tus proyectos.
+Sí, desde la versión 0.2.0: en **Configuración** activa "Accesible desde la red local". En
+**Servicios**, cada sitio muestra su dirección de red (ej. `http://192.168.1.20:8100`) con un botón
+**Copiar**. Ábrela en el teléfono, conectado a la misma red. Viene apagado para que nadie más de
+tu red vea tus proyectos.
+
+Si no carga, permite `nginx.exe` en el Firewall de Windows. En Laravel, los enlaces hechos con
+`APP_URL` siguen apuntando a `.test`, que el teléfono no conoce.
 </details>
 
 <details>

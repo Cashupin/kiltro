@@ -194,7 +194,7 @@ func (n *Nginx) watch(cmd *exec.Cmd, exited chan struct{}, stderr *bytes.Buffer)
 		n.status = StatusStopped
 		n.lastErr = ""
 	} else {
-		msg := "nginx terminó inesperadamente"
+		msg := i18n.T("err.crashed", "name", "Nginx")
 		if waitErr != nil {
 			msg += " (" + waitErr.Error() + ")"
 		}
@@ -306,6 +306,14 @@ func (n *Nginx) generateSites(exe string) ([]vhosts.Site, error) {
 		SitesDir:    config.Path("etc", "nginx", "sites"),
 		FastcgiConf: filepath.Join(filepath.Dir(exe), "conf", "fastcgi.conf"),
 		Listen:      listenAddr(cfg, cfg.HTTPPort),
+	}
+
+	// Red local: un puerto por sitio, para abrirlos desde el teléfono.
+	if cfg.LAN {
+		opts.LANPorts, err = assignLANPorts(cfg, sites, n.Status() == StatusRunning)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// HTTPS: asegurar un certificado por dominio (más "localhost", que usa el
@@ -469,6 +477,11 @@ http {
         server_name  localhost;
         root         "%[5]s";
         index        index.php index.html;
+
+        # Solo desde esta PC: phpinfo() muestra detalles que no deben verse
+        # desde otros equipos cuando la red local está activada.
+        allow 127.0.0.1;
+        deny  all;
 
         location / {
             try_files $uri $uri/ =404;

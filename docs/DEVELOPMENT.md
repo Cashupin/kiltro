@@ -64,6 +64,11 @@ Se descomprimen los zip tal cual.
 - Cada versión va en su propia carpeta dentro de `bin/php/` (ej. `php-8.3.33-.../` y
   `php-8.4.27-1-nts-.../`). Se elige con el desplegable de la fila de PHP; si PHP está
   corriendo, se reinicia con la nueva versión (Nginx sigue igual).
+- **Descargar versiones** (Configuración → Versiones de PHP): la lista es la oficial,
+  `https://downloads.php.net/~windows/releases/releases.json`, con la última versión de cada rama
+  (solo NTS x64) y su SHA-256. Se descarga a `bin/php/.descarga-*`, se verifica, se comprueba que
+  `php.exe` arranque (suele faltar el Visual C++ Redistributable) y recién ahí se renombra a su
+  carpeta final. Instalar una versión no cambia la que está en uso.
 - La elección se guarda en `config.json`, junto al exe. Sin elección, se usa la versión más nueva.
 - Cada carpeta tiene su propio `php.ini` y sus extensiones (`ext/`): un cambio en el
   `php.ini` de 8.3 no afecta a 8.4.
@@ -208,7 +213,10 @@ Pestaña **Configuración** (se guarda en `config.json`, junto al exe):
   solos los servicios afectados que estaban corriendo.
 - **Red local apagada** (recomendado): Nginx escucha solo en `127.0.0.1`; nadie más de tu red
   ve tus proyectos y Windows no pregunta por el firewall. Encendida: escucha en todas las
-  interfaces (útil para probar desde el celular con la IP de la PC). Adminer siempre es solo local.
+  interfaces y cada sitio recibe un puerto propio desde el 8100 (`lanPorts` en `config.json`),
+  porque por la IP Nginx no puede saber qué sitio mostrar: `http://<IP de la PC>:8100`. Va por
+  http (el otro equipo no confía en la CA de Kiltro). Adminer y la página de prueba
+  (`phpinfo()`) siempre son solo locales.
 - Si cambias el puerto de MySQL, actualiza `DB_PORT` en el `.env` de tus proyectos.
 - Si cambias la carpeta de proyectos, cambian los dominios: Kiltro actualiza el archivo hosts (UAC).
 - También ahí: **Desinstalar certificado de Kiltro** (quita la CA de HTTPS de Windows).

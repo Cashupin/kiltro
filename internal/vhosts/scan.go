@@ -31,6 +31,10 @@ type Site struct {
 	Tool bool `json:"tool"`
 	// Si es true, Nginx solo atiende peticiones desde esta PC (127.0.0.1).
 	LocalOnly bool `json:"localOnly"`
+
+	// Dirección para abrirlo desde otro equipo, ej. "http://192.168.1.20:8100".
+	// "" si la red local está apagada. La completa el ServiceManager.
+	LANURL string `json:"lanUrl"`
 }
 
 // Reserved son nombres que usa Kiltro para sus herramientas: una carpeta de

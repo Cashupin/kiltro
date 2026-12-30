@@ -10,6 +10,10 @@ export function AddSite(arg1, arg2) {
   return window['go']['main']['App']['AddSite'](arg1, arg2);
 }
 
+export function CancelPHPDownload() {
+  return window['go']['main']['App']['CancelPHPDownload']();
+}
+
 export function ChooseFolder(arg1) {
   return window['go']['main']['App']['ChooseFolder'](arg1);
 }
@@ -54,6 +58,14 @@ export function GetLogs() {
   return window['go']['main']['App']['GetLogs']();
 }
 
+export function GetPHPDownload() {
+  return window['go']['main']['App']['GetPHPDownload']();
+}
+
+export function GetPHPReleases() {
+  return window['go']['main']['App']['GetPHPReleases']();
+}
+
 export function GetPHPVersions() {
   return window['go']['main']['App']['GetPHPVersions']();
 }
@@ -82,6 +94,10 @@ export function GetVersion() {
   return window['go']['main']['App']['GetVersion']();
 }
 
+export function InstallPHP(arg1) {
+  return window['go']['main']['App']['InstallPHP'](arg1);
+}
+
 export function OpenAdminer() {
   return window['go']['main']['App']['OpenAdminer']();
 }
@@ -104,6 +120,10 @@ export function ReadLog(arg1) {
 
 export function ReloadSites() {
   return window['go']['main']['App']['ReloadSites']();
+}
+
+export function RemovePHP(arg1) {
+  return window['go']['main']['App']['RemovePHP'](arg1);
 }
 
 export function RemoveShimsFromPath() {

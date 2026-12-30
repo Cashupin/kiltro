@@ -193,13 +193,14 @@ Trabajar **una etapa a la vez**. No adelantar trabajo de etapas siguientes.
   - [x] 11c: Instalador bilingüe, `LEEME.txt` en dos idiomas, capturas en inglés para README.en.md.
   - [x] 11d: Publicar la 0.1.0 (release.ps1, repo público, tag y GitHub Release).
 - [x] **Etapa 11e:** "Agregar carpeta": proyectos de otras rutas, sin moverlos → sale en la 0.2.0.
-- [ ] **Etapa 12:** Descargador de versiones de PHP y Node → 0.2.0.
-  - PHP: lista de windows.php.net (incluidas las del archivo histórico, ej. 7.4); descarga,
-    verifica SHA-256 y deja la carpeta en `bin/php/`. Aparece en el desplegable de PHP.
-  - Node (opcional, decidido 2026-11-07): NO va en el instalador (pesa ~100 MB y choca con
-    nvm/fnm/Volta que mucha gente ya usa). Se descarga desde nodejs.org (con SHASUMS256) a
-    `bin/node/<versión>/`, y `node.bat`, `npm.bat`, `npx.bat` van en `bin/shims` (mismo sistema
-    de la 9d) SOLO si el usuario lo activa. Configuración avisa si ya hay un Node instalado.
+- [x] **Etapa 11f:** Abrir los sitios desde el teléfono (dirección de red por sitio, con "Copiar") → 0.2.0.
+- [x] **Etapa 12:** Descargador de versiones de PHP → 0.2.0. Lista oficial (última de cada rama, 7.4 a
+      8.6), SHA-256, avance, cancelar y borrar versiones.
+- [ ] **Etapa 12b:** Node opcional → 0.3.0 (separado el 2026-12-30 para publicar antes la 0.2.0).
+  - NO va en el instalador (pesa ~100 MB y choca con nvm/fnm/Volta que mucha gente ya usa). Se
+    descarga desde nodejs.org (con SHASUMS256) a `bin/node/<versión>/`, y `node.bat`, `npm.bat`,
+    `npx.bat` van en `bin/shims` (mismo sistema de la 9d) SOLO si el usuario lo activa.
+    Configuración avisa si ya hay un Node instalado.
 - [ ] **Etapa 13:** Extensiones de PHP desde la interfaz → 0.3.0. En Configuración, casillas por
       versión de PHP (bcmath, exif, sodium, redis, ...) que activan/desactivan la línea
       `extension=` en el `php.ini` de esa versión y reinician PHP si corre.
@@ -216,7 +217,7 @@ Trabajar **una etapa a la vez**. No adelantar trabajo de etapas siguientes.
 
 ## Estado actual
 
-**Etapas 1 a 11 completas** (2026-11-07). **Kiltro 0.1.0 publicado** (repo público, tag `v0.1.0`, GitHub Release con setup, zip portable y SHA256SUMS). "Agregar carpeta" (11e) lista, sin publicar; `wails.json` ya en 0.2.0. Siguiente: Etapa 12 (descargador de PHP y Node) → 0.2.0; después Etapa 13 (extensiones de PHP) → 0.3.0.
+**Etapas 1 a 11 completas** (2026-11-07). **Kiltro 0.1.0 publicado** (repo público, tag `v0.1.0`, GitHub Release con setup, zip portable y SHA256SUMS). **0.2.0 en preparación** (`wails.json` ya en 0.2.0): 11e, 11f, 12 y arreglo del certificado HTTPS. Siguiente: 12b (Node) y Etapa 13 (extensiones de PHP) → 0.3.0.
 
 Notas para las próximas etapas:
 - La plantilla svelte-ts de Wails v2.17.1 trae Svelte 5: se usa `mount()` en `main.ts`, pero
@@ -355,3 +356,14 @@ Notas para las próximas etapas:
   `SaveSettings` tiene que conservar `Sites` (el formulario no lo manda). `RemoveSite` NUNCA borra
   la carpeta. `Scan` ignora los enlaces (junctions) de `www/`: Go no los ve como carpeta.
   `nginx -s reload` vuelve antes de aplicar (~100 ms): en pruebas, reintentar.
+- HTTPS en Configuración: la tarjeta usa `SSLStatus.Trusted` (¿está el certificado en Windows?) para
+  ofrecer instalarlo o quitarlo. Con HTTPS ya activado, `EnableSSL` no revisa el 443 (es nuestro Nginx).
+- Red local (11f): `internal/services/lan.go`. Con `lan`, cada vhost escucha además en un puerto propio
+  (desde `LANBasePort` = 8100), guardado en `config.LANPorts` para que no cambie; `SaveSettings`
+  tiene que conservarlo. Abrir un puerto nuevo con `-s reload` funciona (probado). `lanIP()` elige la
+  red que sale a internet (ignora Hyper-V/WSL). Adminer nunca recibe puerto, y el server por defecto
+  (`phpinfo`) es solo 127.0.0.1.
+- Descargador de PHP (12): `internal/services/phpdownload.go` + `frontend/src/PHPVersions.svelte`. El
+  checksum se pide siempre a la lista oficial, nunca a la UI. `pinCurrentPHP`: si el usuario nunca
+  eligió versión se fija la actual ANTES de instalar otra (si no, Kiltro pasaría solo a la más nueva).
+  Una descarga a la vez; el avance va por el evento `php:download`. En PHP 7.4 `gd` se llama `gd2`.
