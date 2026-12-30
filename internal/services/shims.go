@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"kiltro/internal/certs"
 	"kiltro/internal/config"
 	"kiltro/internal/userpath"
 )
@@ -48,7 +49,11 @@ func writeShims() (string, error) {
 		return "", i18n.Err("shims.noPhpExe", "name", v.Name)
 	}
 	// El mismo php.ini que usa php-cgi (lo crea si falta, con las extensiones de Laravel).
-	if _, err := ensurePhpIni(phpDir); err != nil {
+	phpIni, err := ensurePhpIni(phpDir)
+	if err != nil {
+		return "", err
+	}
+	if err := certs.WritePHPBundle(); err != nil {
 		return "", err
 	}
 
@@ -59,6 +64,9 @@ func writeShims() (string, error) {
 	}
 	ini := "; Generado por Kiltro (se reescribe solo).\n" +
 		"extension_dir=\"" + filepath.Join(phpDir, "ext") + "\"\n"
+	for _, key := range missingCASettings(phpIni) { // certificados para https (ver php.go)
+		ini += key + "=\"" + certs.PHPBundle() + "\"\n"
+	}
 	if err := writeIfChanged(filepath.Join(confDir, "kiltro.ini"), ini); err != nil {
 		return "", err
 	}

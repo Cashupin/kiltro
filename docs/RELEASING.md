@@ -13,6 +13,14 @@ volver a armarlos.
    - MENOR (`0.2.0`): funciones nuevas.
    - MAYOR (`1.0.0`): cambios que rompen algo (ej. otra estructura de carpetas).
 2. Si cambió algún binario, actualizar `tools/bins.json` (y el README).
+   Actualizar también la lista de certificados que usa PHP para https (Mozilla la cambia
+   varias veces al año). El segundo comando tiene que decir `OK`:
+   ```bash
+   curl -sSf https://curl.se/ca/cacert.pem -o internal/certs/mozilla-cacert.pem
+   ```
+   ```bash
+   curl -sSf https://curl.se/ca/cacert.pem.sha256 | sed 's#cacert.pem#internal/certs/mozilla-cacert.pem#' | sha256sum -c -
+   ```
 3. Commitear todo. `release.ps1` avisa si hay cambios sin commitear.
 
 ## 2. Armar

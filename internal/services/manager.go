@@ -333,6 +333,9 @@ func (m *ServiceManager) EnableSSL() error {
 			return err
 		}
 	}
+	if err := certs.WritePHPBundle(); err != nil { // PHP también confía en la CA recién creada
+		m.env.Log.Printf("[ssl] %v", err)
+	}
 	if err := config.Update(func(s *config.Settings) { s.SSL = true }); err != nil {
 		return err
 	}

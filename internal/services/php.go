@@ -2,6 +2,8 @@ package services
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"kiltro/internal/i18n"
@@ -13,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"kiltro/internal/certs"
 	"kiltro/internal/config"
 	"kiltro/internal/procutil"
 )
@@ -143,6 +146,10 @@ func (p *PHP) Start() error {
 		return p.fail(err)
 	}
 
+	if err := certs.WritePHPBundle(); err != nil {
+		return p.fail(err)
+	}
+
 	p.mu.Lock()
 	p.exe, p.ini = exe, ini
 	p.stopping = false
@@ -204,13 +211,26 @@ func (p *PHP) launch(w *phpWorker) (*exec.Cmd, *bytes.Buffer, error) {
 	}
 
 	extDir := filepath.Join(filepath.Dir(p.exe), "ext")
-	cmd := exec.Command(p.exe,
+	args := []string{
 		"-b", fmt.Sprintf("127.0.0.1:%d", w.port), // modo FastCGI en ese puerto
 		"-c", p.ini, // php.ini de esta versión
 		// extension_dir se pasa aquí (ruta absoluta) en vez de escribirlo en
 		// php.ini, para que la carpeta siga funcionando aunque se mueva de lugar.
-		"-d", "extension_dir="+extDir,
-	)
+		// Las comillas hacen falta: PHP lee el valor como una línea de php.ini, y sin
+		// ellas una ruta con paréntesis se corta y no carga ninguna extensión.
+		"-d", `extension_dir="` + extDir + `"`,
+		// OPcache comparte memoria entre todos los PHP iguales de la PC. Si otro
+		// programa corre la misma versión desde otra carpeta, chocan y los workers
+		// no arrancan ("unusable due to ASLR"). Con un id por carpeta no se mezclan.
+		// (Se nota desde PHP 8.5, que trae OPcache siempre activo.)
+		"-d", "opcache.cache_id=" + opcacheID(p.exe),
+	}
+	// Certificados para verificar sitios https (curl, Guzzle...). Tampoco van en
+	// php.ini: así valen para todas las versiones, también las ya instaladas.
+	for _, key := range missingCASettings(p.ini) {
+		args = append(args, "-d", key+`="`+certs.PHPBundle()+`"`)
+	}
+	cmd := exec.Command(p.exe, args...)
 	cmd.Dir = filepath.Dir(p.exe)
 	// php-cgi se cierra solo tras PHP_FCGI_MAX_REQUESTS peticiones (500 por
 	// defecto). 0 = sin límite. Igual se supervisa por si se cae por otro motivo.
@@ -337,6 +357,27 @@ func (p *PHP) Stop() error {
 // --- helpers ---
 
 // phpCgiExe (qué versión usar) está en phpversions.go.
+
+// opcacheID es un texto corto y fijo para la carpeta de ese php-cgi.exe.
+func opcacheID(exe string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(exe)))
+	return "kiltro" + hex.EncodeToString(sum[:6])
+}
+
+// missingCASettings devuelve qué ajustes de certificados NO define ese php.ini.
+// Si el usuario puso los suyos, se respetan.
+func missingCASettings(ini string) []string {
+	data, _ := os.ReadFile(ini)
+	var missing []string
+	for _, key := range []string{"curl.cainfo", "openssl.cafile"} {
+		// "curl.cainfo = algo", sin ";" delante y con un valor.
+		set := regexp.MustCompile(`(?m)^[ \t]*` + regexp.QuoteMeta(key) + `[ \t]*=[ \t]*"?[^\s";]`)
+		if !set.Match(data) {
+			missing = append(missing, key)
+		}
+	}
+	return missing
+}
 
 // ensurePhpIni devuelve la ruta del php.ini de esa versión de PHP. Si no existe,
 // lo crea copiando php.ini-development y activando phpDefaultExtensions.

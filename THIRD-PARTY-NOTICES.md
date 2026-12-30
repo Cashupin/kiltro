@@ -31,6 +31,7 @@ El código fuente de MySQL (GPL-2.0) está disponible en https://github.com/mysq
 | golang.org/x/sys | BSD-3-Clause |
 | Svelte (interfaz) | MIT |
 | Go (biblioteca estándar) | BSD-3-Clause |
+| Lista de autoridades certificadoras de Mozilla (extraída por curl, https://curl.se/docs/caextract.html) | MPL-2.0 |
 
 Las licencias completas de las librerías de Go están en el código de cada módulo
 (`go mod download` y luego la carpeta del módulo).

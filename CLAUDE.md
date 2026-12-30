@@ -367,3 +367,13 @@ Notas para las próximas etapas:
   checksum se pide siempre a la lista oficial, nunca a la UI. `pinCurrentPHP`: si el usuario nunca
   eligió versión se fija la actual ANTES de instalar otra (si no, Kiltro pasaría solo a la más nueva).
   Una descarga a la vez; el avance va por el evento `php:download`. En PHP 7.4 `gd` se llama `gd2`.
+- Certificados para PHP: el curl de PHP en Windows no usa los de Windows; sin `curl.cainfo` falla todo
+  https. `internal/certs/bundle.go` escribe `etc/ssl/php-cacert.pem` (lista de Mozilla embebida + CA de
+  Kiltro) y se pasa con `-d` a php-cgi y por `conf.d/kiltro.ini` a la terminal, NO en php.ini: así vale
+  para todas las versiones. Si el php.ini define los suyos, se respetan (`missingCASettings`).
+  Actualizar la lista antes de cada release (docs/RELEASING.md).
+- php-cgi: los `-d` con rutas van entre comillas (una ruta con paréntesis cortaba `extension_dir`).
+  `opcache.cache_id` por carpeta: sin él, dos copias del mismo PHP 8.5+ corriendo a la vez (ej. Kiltro
+  instalado + dev) chocan con "Opcode handlers are unusable due to ASLR".
+- Pendiente: si la carpeta de KILTRO tiene acentos, Nginx no arranca (solo afecta a la versión
+  portable; los proyectos en rutas con acentos sí funcionan).
